@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedVision AI — Chest X-ray Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=Noto+Sans&family=Noto+Sans+Telugu&family=Noto+Sans+Devanagari&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:      #0a0d14;
+  --paper:    #f5f2ec;
+  --teal:     #1a8c7a;
+  --teal-lt:  #22b8a0;
+  --teal-bg:  rgba(26,140,122,0.08);
+  --teal-border: rgba(26,140,122,0.25);
+  --amber:    #d4852a;
+  --amber-bg: rgba(212,133,42,0.08);
+  --amber-border: rgba(212,133,42,0.25);
+  --muted:    #7a8598;
+  --danger:   #c94040;
+  --surface:  rgba(255,255,255,0.05);
+  --border:   rgba(255,255,255,0.09);
+  --bg:       #0d1117;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', 'Noto Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif;
+  background: var(--bg);
+  color: var(--paper);
+  min-height: 100vh;
+  padding: 0 0 80px;
+}
+
+/* ── Topbar ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 40px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(13,17,23,0.95);
+  backdrop-filter: blur(12px);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: 'DM Serif Display', serif; font-size: 1.25rem; color: var(--paper); }
+.logo em { font-style: italic; color: var(--teal-lt); }
+.topbar-right { display: flex; align-items: center; gap: 20px; }
+.user-pill {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.78rem; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 14px;
+}
+.user-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.logout-link { font-size: 0.78rem; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.logout-link:hover { color: var(--paper); }
+
+/* ── Page ── */
+.page { max-width: 780px; margin: 0 auto; padding: 48px 24px 0; }
+
+/* ── Page Header ── */
+.page-header { margin-bottom: 36px; }
+.page-eyebrow {
+  font-size: 0.65rem; font-weight: 600; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--teal); margin-bottom: 10px;
+}
+.page-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 2.4rem; color: var(--paper);
+  margin-bottom: 10px; line-height: 1.15;
+}
+.page-title em { font-style: italic; color: var(--teal-lt); }
+.page-sub {
+  font-size: 0.88rem; color: var(--muted);
+  line-height: 1.65; max-width: 520px;
+}
+
+/* ── Steps row ── */
+.steps-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+.step-pill {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 13px; border-radius: 20px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 0.72rem; color: var(--muted);
+}
+.step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+
+/* ── Generic card ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+
+/* ── Section label ── */
+.section-label {
+  display: block;
+  font-size: 0.65rem; font-weight: 600; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 12px;
+}
+
+/* ── Mode selector ── */
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode-btn {
+  padding: 16px; border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  cursor: pointer; text-align: left;
+  transition: border-color 0.2s, background 0.2s;
+  color: var(--paper);
+}
+.mode-btn:hover { border-color: var(--teal-lt); background: var(--teal-bg); }
+.mode-btn.active { border: 2px solid var(--teal); background: var(--teal-bg); }
+.mode-icon { font-size: 1.4rem; margin-bottom: 7px; display: block; }
+.mode-name { font-size: 0.88rem; font-weight: 600; color: var(--paper); margin-bottom: 3px; }
+.mode-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.45; }
+
+/* ── Upload tips chips ── */
+.tips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.tip-chip {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.72rem; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px 10px;
+}
+.tip-chip.ok  { color: var(--teal-lt); border-color: var(--teal-border); background: var(--teal-bg); }
+.tip-chip.bad { color: #ffaaaa;        border-color: rgba(201,64,64,0.3); background: rgba(201,64,64,0.06); }
+
+/* ── Upload grid ── */
+.upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.upload-zone {
+  background: var(--surface);
+  border: 2px dashed rgba(255,255,255,0.12);
+  border-radius: 12px; padding: 28px 18px;
+  text-align: center; cursor: pointer;
+  transition: border-color 0.25s, background 0.25s;
+  position: relative;
+}
+.upload-zone:hover  { border-color: rgba(26,140,122,0.5); background: rgba(26,140,122,0.04); }
+.upload-zone.has-file { border-color: var(--teal); border-style: solid; background: var(--teal-bg); }
+.upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 2; }
+.upload-icon { font-size: 2rem; margin-bottom: 8px; display: block; }
+.upload-badge {
+  display: inline-block; font-size: 0.6rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 4px; margin-bottom: 6px;
+}
+.badge-req { background: var(--teal-bg); border: 1px solid var(--teal-border); color: var(--teal-lt); }
+.badge-opt { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); }
+.upload-title { font-size: 0.83rem; font-weight: 600; color: var(--paper); margin-bottom: 4px; }
+.upload-sub   { font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
+.file-chosen  { margin-top: 8px; font-size: 0.7rem; color: var(--teal-lt); font-weight: 500; }
+
+/* ── Info / tip box ── */
+.tip-box {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--amber-bg); border: 1px solid var(--amber-border);
+  border-radius: 10px; padding: 13px 16px;
+  font-size: 0.8rem; color: #e0a84a;
+  line-height: 1.55; margin-bottom: 16px;
+}
+.tip-box-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+
+/* ── Flash / error ── */
+.flash-error {
+  background: rgba(201,64,64,0.1); border: 1px solid rgba(201,64,64,0.3);
+  border-left: 3px solid var(--danger); border-radius: 8px;
+  padding: 10px 14px; font-size: 0.82rem; color: #ffaaaa; margin-bottom: 16px;
+}
+
+/* ── Doctor notes card ── */
+.notes-card { display: none; }
+.notes-card.visible { display: block; }
+.notes-intro { font-size: 0.8rem; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+
+textarea {
+  width: 100%; padding: 11px 14px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border); border-radius: 8px;
+  color: var(--paper); font-family: 'DM Sans', sans-serif;
+  font-size: 0.86rem; resize: vertical; outline: none;
+  line-height: 1.6; transition: border-color 0.2s;
+}
+textarea:focus { border-color: var(--teal); }
+textarea::placeholder { color: rgba(122,133,152,0.45); }
+
+/* ── Privacy row ── */
+.privacy-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 15px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 0.78rem; color: var(--muted);
+  margin-bottom: 20px;
+}
+.privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+
+/* ── Submit ── */
+.submit-wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.submit-info { font-size: 0.76rem; color: var(--muted); line-height: 1.55; max-width: 290px; }
+.btn-submit {
+  padding: 13px 38px; background: var(--teal); border: none;
+  border-radius: 8px; color: #fff;
+  font-family: 'DM Sans', sans-serif; font-size: 0.92rem; font-weight: 600;
+  letter-spacing: 0.03em; cursor: pointer; white-space: nowrap;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+.btn-submit:hover { background: var(--teal-lt); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(26,140,122,0.28); }
+.btn-submit:active { transform: translateY(0); }
+
+/* ── Disclaimer ── */
+.disclaimer {
+  margin-top: 28px; padding-top: 18px;
+  border-top: 1px solid var(--border);
+  font-size: 0.72rem; color: rgba(122,133,152,0.6); line-height: 1.6;
+}
+
+/* ── Responsive ── */
+@media (max-width: 580px) {
+  .topbar { padding: 14px 18px; }
+  .page   { padding: 28px 16px 0; }
+  .upload-grid  { grid-template-columns: 1fr; }
+  .mode-grid    { grid-template-columns: 1fr; }
+  .submit-wrap  { flex-direction: column; align-items: stretch; }
+  .submit-info  { max-width: 100%; }
+  .page-title   { font-size: 1.9rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Topbar ── -->
+<div class="topbar">
+  <div class="logo">Med<em>Vision</em> AI</div>
+  <div class="topbar-right">
+    <div class="user-pill">
+      <div class="user-dot"></div>
+      {{ session.get('user_name', 'User') }}
+    </div>
+    <a href="{{ url_for('logout') }}" class="logout-link">Sign out ↗</a>
+  </div>
+</div>
+
+<!-- ── Main ── -->
+<div class="page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-eyebrow">AI-powered chest analysis</div>
+    <h1 class="page-title">Chest X-ray<br><em>Report</em></h1>
+    <p class="page-sub">Upload your X-ray and receive a clear, easy-to-understand report in under a minute. Our AI scans for 6 common chest conditions and highlights areas of concern.</p>
+  </div>
+
+  <!-- How it works pills -->
+  <div class="steps-row">
+    <div class="step-pill"><div class="step-dot"></div>Image check</div>
+    <div class="step-pill"><div class="step-dot"></div>Condition scan</div>
+    <div class="step-pill"><div class="step-dot"></div>Region highlight</div>
+    <div class="step-pill"><div class="step-dot"></div>Report generation</div>
+  </div>
+
+  <!-- Flash errors -->
+  {% with messages = get_flashed_messages(category_filter=["error"]) %}
+    {% for msg in messages %}
+      <div class="flash-error">⚠ {{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('process_upload') }}" enctype="multipart/form-data">
+
+    <!-- Mode selector -->
+    <div class="card">
+      <span class="section-label">Who is viewing this report?</span>
+      <div class="mode-grid">
+        <button type="button" class="mode-btn active" id="btn-patient" onclick="setMode('patient')">
+          <span class="mode-icon">🧑</span>
+          <div class="mode-name">I'm a patient</div>
+          <div class="mode-desc">Plain language — no medical jargon, just clear explanations</div>
+        </button>
+        <button type="button" class="mode-btn" id="btn-doctor" onclick="setMode('doctor')">
+          <span class="mode-icon">👨‍⚕️</span>
+          <div class="mode-name">I'm a doctor</div>
+          <div class="mode-desc">Full clinical summary with confidence scores and structured findings</div>
+        </button>
+      </div>
+      <!-- Hidden input carries the selection -->
+      <input type="hidden" name="user_type" id="user_type_input" value="patient">
+    </div>
+
+    <!-- Upload section -->
+    <span class="section-label" style="margin-top:4px;">Upload your files</span>
+
+    <!-- Do / Don't chips -->
+    <div class="tips-row">
+      <div class="tip-chip ok">✔ Front-facing X-ray</div>
+      <div class="tip-chip ok">✔ JPG, PNG, BMP or TIFF</div>
+      <div class="tip-chip bad">✖ Photos of screens / printouts</div>
+      <div class="tip-chip bad">✖ Colour-filtered images</div>
+    </div>
+
+    <!-- Upload zones -->
+    <div class="upload-grid">
+      <div class="upload-zone" id="xrayZone">
+        <input type="file" id="xrayFile" name="xray" accept="image/*" required
+               onchange="onFileSelect('xrayFile','xrayZone','xrayName','xrayIcon')">
+        <span class="upload-icon" id="xrayIcon">🩻</span>
+        <div class="upload-badge badge-req">Required</div>
+        <div class="upload-title">Chest X-ray scan</div>
+        <div class="upload-sub">Frontal / PA view preferred</div>
+        <div class="file-chosen" id="xrayName"></div>
+      </div>
+
+      <div class="upload-zone" id="reportZone">
+        <input type="file" id="reportFile" name="report" accept="image/*,application/pdf"
+               onchange="onFileSelect('reportFile','reportZone','reportName','reportIcon')">
+        <span class="upload-icon" id="reportIcon">📄</span>
+        <div class="upload-badge badge-opt">Optional</div>
+        <div class="upload-title">Previous medical report</div>
+        <div class="upload-sub">Helps personalise the summary to your history</div>
+        <div class="file-chosen" id="reportName"></div>
+      </div>
+    </div>
+
+    <!-- Friendly image quality note (replaces technical OOD warning) -->
+    <div class="tip-box">
+      <span class="tip-box-icon">💡</span>
+      <span>The AI only reads standard grayscale chest X-rays. If your image is in colour, too dark, overexposed, or not a chest X-ray, it will be flagged and you'll be asked to re-upload a clearer image.</span>
+    </div>
+
+    
+
+    <!-- Privacy assurance -->
+    <div class="privacy-row">
+      <div class="privacy-dot"></div>
+      Your images are processed securely and are not stored after analysis. No personal data is retained.
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-wrap">
+      <p class="submit-info">Analysis usually takes 5–15 seconds. You'll see highlighted regions on the X-ray and a written summary.</p>
+      <button type="submit" class="btn-submit">Analyse X-ray →</button>
+    </div>
+
+  </form>
+
+  <!-- Disclaimer -->
+  <p class="disclaimer">
+    This tool is for informational purposes only and does not constitute a medical diagnosis.
+    Always consult a qualified healthcare professional before making any clinical decisions.
+    Results are AI-generated and may not be 100% accurate.
+  </p>
+
+</div><!-- /page -->
+
+<script>
+function setMode(mode) {
+  document.getElementById('btn-patient').classList.toggle('active', mode === 'patient');
+  document.getElementById('btn-doctor').classList.toggle('active',  mode === 'doctor');
+  document.getElementById('user_type_input').value = mode;
+  document.getElementById('doctorCard').classList.toggle('visible', mode === 'doctor');
+}
+
+function onFileSelect(inputId, zoneId, nameId, iconId) {
+  const input = document.getElementById(inputId);
+  const zone  = document.getElementById(zoneId);
+  const name  = document.getElementById(nameId);
+  const icon  = document.getElementById(iconId);
+  if (input.files && input.files[0]) {
+    zone.classList.add('has-file');
+    name.textContent = '✔ ' + input.files[0].name;
+    icon.textContent = '✅';
+  }
+}
+</script>
+</body>
+</html>

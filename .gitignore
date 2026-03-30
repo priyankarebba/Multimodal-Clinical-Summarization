@@ -1,0 +1,8 @@
+models/
+xray_model/
+xray_models_v5/
+uploads/
+users.db
+venv/
+__pycache__/
+*.pyc

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedVision AI — Chest X-Ray Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:       #0a0d14;
+  --paper:     #f5f2ec;
+  --bone:      #e8e3d9;
+  --steel:     #2a3547;
+  --teal:      #1a8c7a;
+  --teal-lt:   #22b8a0;
+  --amber:     #d4852a;
+  --muted:     #7a8598;
+  --danger:    #c94040;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+}
+
+/* LEFT PANEL */
+.panel-left {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 52px 56px;
+  background: linear-gradient(160deg, #0d1520 0%, #162030 55%, #0f1c2c 100%);
+  border-right: 1px solid rgba(255,255,255,0.06);
+  overflow: hidden;
+}
+.panel-left::before {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,0.012) 2px,rgba(255,255,255,0.012) 4px);
+  pointer-events: none;
+}
+.orb {
+  position: absolute; width: 520px; height: 520px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, rgba(26,140,122,0.28) 0%, transparent 65%);
+  top: -120px; left: -140px; pointer-events: none;
+}
+.orb-2 {
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(212,133,42,0.14) 0%, transparent 70%);
+  bottom: 80px; right: -60px; left: auto; top: auto;
+}
+.brand { position: relative; z-index: 2; }
+.brand-eyebrow { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--teal-lt); margin-bottom: 14px; }
+.brand-title { font-family: 'DM Serif Display', serif; font-size: 3.4rem; line-height: 1.08; color: var(--paper); margin-bottom: 18px; }
+.brand-title em { font-style: italic; color: var(--teal-lt); }
+.brand-desc { font-size: 0.92rem; color: var(--muted); line-height: 1.7; max-width: 380px; }
+
+.xray-viewer { position: relative; z-index: 2; margin: 32px 0; border-radius: 12px; overflow: hidden; border: 1px solid rgba(26,140,122,0.3); background: #000; max-width: 420px; }
+.xray-slides { position: relative; height: 240px; }
+.slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 1.2s ease; }
+.slide.active { opacity: 1; }
+.slide img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.85) contrast(1.1); }
+.xray-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,13,20,0.85) 0%, transparent 50%); display: flex; align-items: flex-end; padding: 14px 16px; }
+.xray-label { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal-lt); opacity: 0.85; }
+
+.capabilities { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.cap-item { display: flex; align-items: flex-start; gap: 12px; font-size: 0.83rem; color: var(--muted); line-height: 1.5; }
+.cap-dot { width: 6px; height: 6px; min-width: 6px; border-radius: 50%; background: var(--teal); flex-shrink: 0; margin-top: 6px; }
+
+.diseases-list { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.disease-tag { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 4px; border: 1px solid rgba(26,140,122,0.4); color: var(--teal-lt); background: rgba(26,140,122,0.08); }
+
+.left-footer { position: relative; z-index: 2; font-size: 0.7rem; color: rgba(122,133,152,0.5); letter-spacing: 0.04em; }
+
+/* RIGHT PANEL */
+.panel-right { display: flex; align-items: center; justify-content: center; padding: 52px 56px; background: #0d1117; }
+.login-card { width: 100%; max-width: 380px; animation: fadeUp 0.8s ease both; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+.login-eyebrow { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--teal-lt); margin-bottom: 12px; }
+.login-title { font-family: 'DM Serif Display', serif; font-size: 2.2rem; color: var(--paper); margin-bottom: 8px; }
+.login-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 36px; line-height: 1.6; }
+
+.field { margin-bottom: 18px; }
+.field label { display: block; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+.field input { width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: var(--paper); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; outline: none; transition: border-color 0.2s, background 0.2s; }
+.field input:focus { border-color: var(--teal); background: rgba(26,140,122,0.06); }
+.field input::placeholder { color: rgba(122,133,152,0.5); }
+
+.forgot-row { text-align: right; margin-bottom: 24px; }
+.forgot-row a { font-size: 0.78rem; color: var(--teal-lt); text-decoration: none; opacity: 0.8; transition: opacity 0.2s; }
+.forgot-row a:hover { opacity: 1; }
+
+.btn-primary { width: 100%; padding: 13px; background: var(--teal); border: none; border-radius: 8px; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.03em; cursor: pointer; transition: background 0.2s, transform 0.15s; margin-bottom: 20px; }
+.btn-primary:hover { background: var(--teal-lt); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+.divider { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.divider-line { flex:1; height:1px; background:rgba(255,255,255,0.08); }
+.divider-text { font-size:0.72rem; color:var(--muted); }
+
+.signup-prompt { text-align: center; font-size: 0.83rem; color: var(--muted); }
+.signup-prompt a { color: var(--teal-lt); text-decoration: none; font-weight: 500; transition: color 0.2s; }
+.signup-prompt a:hover { color: #fff; }
+
+.model-strip { margin-top: 36px; padding: 14px 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; display: flex; align-items: center; gap: 12px; }
+.model-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(26,140,122,0.15); border: 1px solid rgba(26,140,122,0.25); display: flex; align-items:center; justify-content:center; font-size: 1rem; flex-shrink: 0; }
+.model-info { flex: 1; }
+.model-name { font-size: 0.78rem; font-weight: 600; color: var(--paper); margin-bottom: 2px; }
+.model-meta { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.03em; }
+
+.toast-box { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: rgba(26,140,122,0.18); border: 1px solid rgba(26,140,122,0.4); border-left: 3px solid var(--teal-lt); padding: 12px 18px; border-radius: 8px; font-size: 0.83rem; color: var(--paper); backdrop-filter: blur(10px); animation: toastIn 0.4s ease, toastOut 0.4s ease 3.1s forwards; min-width: 220px; }
+@keyframes toastIn  { from{transform:translateX(110%);opacity:0} to{transform:translateX(0);opacity:1} }
+@keyframes toastOut { to{transform:translateX(110%);opacity:0} }
+
+@media (max-width:900px) {
+  body { grid-template-columns: 1fr; }
+  .panel-left { display: none; }
+  .panel-right { padding: 40px 24px; }
+}
+</style>
+</head>
+<body>
+
+<div class="panel-left">
+  <div class="orb"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="brand">
+    <div class="brand-eyebrow">AI-Powered Radiology</div>
+    <h1 class="brand-title">Med<em>Vision</em><br>AI</h1>
+    <p class="brand-desc">Upload a chest X-ray and our AI will scan it for signs of 6 common conditions — then explain the findings in plain language, whether you're a patient or a doctor.</p>
+  </div>
+
+  <div class="xray-viewer">
+    <div class="xray-slides">
+      <div class="slide active">
+        <img src="https://res.cloudinary.com/broadcastmed/image/fetch/ar_16:9,c_fill,g_auto,f_auto,q_auto,w_1300/https%3A%2F%2F55933-bcmed.s3.amazonaws.com%2Fbcp%2Fimages%2FdmImage%2FSourceImage%2Fistock-21484453611.jpg" alt="">
+        <div class="xray-overlay"><span class="xray-label">Scans for 6 conditions · Instant results</span></div>
+      </div>
+      <div class="slide">
+        <img src="https://static.wixstatic.com/media/f709d1_ba0d17e41b3e4223a7fab2213ba45a03~mv2.png" alt="">
+        <div class="xray-overlay"><span class="xray-label">Highlights the exact area that flagged a finding</span></div>
+      </div>
+      <div class="slide">
+        <img src="https://i0.wp.com/epthinktank.eu/wp-content/uploads/2020/12/adobestock_380560388.jpeg.png" alt="">
+        <div class="xray-overlay"><span class="xray-label">Plain-language reports for patients &amp; doctors</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="diseases-list" style="margin-bottom:20px;">
+      <span class="disease-tag">Normal (healthy)</span>
+      <span class="disease-tag">Fluid around lungs</span>
+      <span class="disease-tag">Lung opacity</span>
+      <span class="disease-tag">Enlarged heart</span>
+      <span class="disease-tag">Fluid in lungs</span>
+      <span class="disease-tag">Collapsed lung</span>
+    </div>
+    <div class="capabilities">
+      <div class="cap-item"><div class="cap-dot"></div>Rejects non-X-ray images — so you never accidentally upload the wrong file</div>
+      <div class="cap-item"><div class="cap-dot"></div>Results explained in everyday language for patients, and in clinical detail for doctors</div>
+      <div class="cap-item"><div class="cap-dot"></div>Highlights exactly which area of the X-ray triggered each finding</div>
+    </div>
+  </div>
+
+  <div class="left-footer">AI-assisted — always review findings with a qualified physician</div>
+</div>
+
+<div class="panel-right">
+  <div class="login-card">
+    <div class="login-eyebrow">Secure Access</div>
+    <h2 class="login-title">Welcome back</h2>
+    <p class="login-sub">Sign in to upload chest X-rays and get AI-powered findings with plain-language reports.</p>
+
+    <form action="{{ url_for('login') }}" method="POST">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="name@hospital.com" required>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="••••••••" required>
+      </div>
+      <div class="forgot-row"><a href="#">Forgot password?</a></div>
+      <button type="submit" class="btn-primary">Sign In →</button>
+    </form>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-text">New here?</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <div class="signup-prompt">
+      No account yet? <a href="{{ url_for('signup') }}">Create one — it's free</a>
+    </div>
+
+    <div class="model-strip">
+      <div class="model-icon">🫁</div>
+      <div class="model-info">
+        <div class="model-name">Detects 6 conditions · Instant results</div>
+        <div class="model-meta">Reports in English · తెలుగు · हिंदी</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-box">
+  {% with messages = get_flashed_messages(category_filter=["login","signup"]) %}
+    {% for msg in messages %}
+      <div class="toast">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+let idx = 0;
+setInterval(() => {
+  slides[idx].classList.remove('active');
+  idx = (idx + 1) % slides.length;
+  slides[idx].classList.add('active');
+}, 3500);
+document.querySelectorAll('.toast').forEach(t => setTimeout(() => t.remove(), 3600));
+</script>
+</body>
+</html>

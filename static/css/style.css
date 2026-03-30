@@ -1,0 +1,116 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+    background: #e9eef6;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* Main box */
+.container {
+    width: 900px;
+    height: 500px;
+    display: flex;
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+/* Left side */
+.left {
+    width: 50%;
+    position: relative;
+}
+
+.doctor-img {
+    height: 60%;
+    background: url("https://static.vecteezy.com/system/resources/thumbnails/023/417/428/small/healthcare-and-medical-innovation-background-with-dots-and-lines-molecular-structure-and-hospital-cross-illustration-vector.jpg") center/cover;
+}
+
+.left-bottom {
+    height: 40%;
+    background: #2f49d1;
+    color: white;
+    padding: 20px;
+}
+
+.left-bottom h2 {
+    margin-bottom: 10px;
+}
+
+/* Right side */
+.right {
+    width: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-box {
+    width: 80%;
+}
+
+.login-box h3 {
+    color: #2f49d1;
+    margin-bottom: 5px;
+}
+
+.login-box h2 {
+    margin-bottom: 10px;
+}
+
+.login-box p {
+    font-size: 14px;
+    margin-bottom: 15px;
+    color: gray;
+}
+
+label {
+    font-size: 14px;
+    margin-top: 10px;
+    display: block;
+}
+
+input {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+.forgot {
+    text-align: right;
+    margin: 8px 0;
+}
+
+.forgot a {
+    font-size: 12px;
+    color: #2f49d1;
+    text-decoration: none;
+}
+
+button {
+    width: 100%;
+    padding: 10px;
+    background: #2f49d1;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+.signup {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 13px;
+}
